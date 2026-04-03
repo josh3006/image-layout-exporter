@@ -5,7 +5,7 @@ A minimal Flask app that accepts multiple image files and exports them as either
 - `PDF` with 3 or 4 images per page
 - `Word (.docx)` with 3 or 4 images per page
 
-The app includes the same simple login flow as the earlier tools, but with an upgraded login page and a more polished UI.
+The app includes the same simple login flow as the earlier tools, but with an upgraded login page and a more polished UI. Image page layouts are rendered with Linux `montage` from ImageMagick for cleaner sheet-style output.
 
 ## Features
 
@@ -13,7 +13,7 @@ The app includes the same simple login flow as the earlier tools, but with an up
 - Supports `jpg`, `jpeg`, `png`, `webp`, `bmp`, `gif`, `tif`, `tiff`
 - Keeps the image order from the file picker
 - Exports up to 40 images per batch
-- Linux-friendly container setup with no GUI office dependency
+- Linux-friendly container setup using ImageMagick `montage` for page composition
 
 ## Default login
 
@@ -57,6 +57,6 @@ python app.py
 
 ## Notes
 
-- PDF output uses a fixed A4 portrait page and a 2 x 2 image grid.
-- Word output uses landscape A4 and the same 2 x 2 grid.
-- When you choose 3 images per page, one grid slot is intentionally left empty.
+- PDF output is built from montage-composed page images on fixed A4 portrait sheets.
+- Word output uses the same montage-composed pages, inserted one page image per document page.
+- The container installs ImageMagick, so `montage` is available inside Linux.

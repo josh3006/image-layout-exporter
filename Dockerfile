@@ -7,6 +7,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     APP_USERNAME=admin \
     APP_PASSWORD=password123
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends imagemagick fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY requirements.txt ./

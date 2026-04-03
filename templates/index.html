@@ -381,11 +381,11 @@
       <aside class="status-card">
         <div>
           <h2>Designed for Linux backend workflows</h2>
-          <p>The server handles layout and export directly in Python, so you do not need LibreOffice or desktop GUI tools inside the container.</p>
+          <p>The server now builds each sheet using ImageMagick montage, then exports that montage page to PDF or Word for a cleaner print-style result.</p>
         </div>
         <div class="stat-grid">
           <div class="stat"><strong>1 to 12</strong><span>Images per page</span></div>
-          <div class="stat"><strong>PDF / DOCX</strong><span>Output formats</span></div>
+          <div class="stat"><strong>Montage</strong><span>Linux image layout engine</span></div>
           <div class="stat"><strong>JPG, PNG</strong><span>Plus WebP, TIFF, BMP, GIF</span></div>
           <div class="stat"><strong>40 files</strong><span>Upload limit per batch</span></div>
         </div>
@@ -419,7 +419,7 @@
 
       <div class="pane">
         <h3>Export settings</h3>
-        <p>Choose the page density and output type. PDF is best for fixed printing. Word is useful if someone needs to open and edit the document later.</p>
+        <p>Choose the page density and output type. PDF is best for fixed printing. Word is useful if someone needs to open and edit the document later. Both now use montage-rendered sheets.</p>
 
         <div class="options">
           <fieldset class="option-card">

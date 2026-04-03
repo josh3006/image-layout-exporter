@@ -1,18 +1,14 @@
 import io
 import math
 import os
+import subprocess
+import tempfile
 from functools import wraps
 
 from flask import Flask, flash, redirect, render_template, request, send_file, session, url_for
 from PIL import Image, ImageOps, UnidentifiedImageError
 from docx import Document
-from docx.enum.section import WD_ORIENT
-from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Inches, Pt
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.utils import ImageReader
-from reportlab.pdfgen import canvas
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
@@ -23,6 +19,10 @@ PASSWORD = os.environ.get("APP_PASSWORD", "password123")
 MAX_FILES = 40
 MIN_IMAGES_PER_PAGE = 1
 MAX_IMAGES_PER_PAGE = 12
+PAGE_WIDTH_PX = 2480
+PAGE_HEIGHT_PX = 3508
+PAGE_MARGIN_PX = 48
+CELL_GAP_PX = 10
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
 
 
@@ -34,11 +34,6 @@ def login_required(view_func):
         return view_func(*args, **kwargs)
 
     return wrapped
-
-
-def fit_inside(source_width, source_height, max_width, max_height):
-    ratio = min(max_width / source_width, max_height / source_height)
-    return source_width * ratio, source_height * ratio
 
 
 def validate_per_page(raw_value):
@@ -107,114 +102,103 @@ def get_grid_dimensions(per_page):
     return rows, columns
 
 
-def build_pdf(images, per_page):
-    page_width, page_height = A4
-    margin = 36
-    gap = 18
+def build_montage_pages(images, per_page):
     rows, columns = get_grid_dimensions(per_page)
-    usable_width = page_width - (margin * 2) - (gap * (columns - 1))
-    usable_height = page_height - (margin * 2) - (gap * (rows - 1))
-    slot_width = usable_width / columns
-    slot_height = usable_height / rows
+    thumb_width = max(
+        200,
+        (PAGE_WIDTH_PX - (PAGE_MARGIN_PX * 2) - (CELL_GAP_PX * (columns - 1))) // columns,
+    )
+    thumb_height = max(
+        200,
+        (PAGE_HEIGHT_PX - (PAGE_MARGIN_PX * 2) - (CELL_GAP_PX * (rows - 1))) // rows,
+    )
+    page_images = []
 
+    with tempfile.TemporaryDirectory(prefix="imglayout_") as tmp_dir:
+        for page_number, page_index in enumerate(range(0, len(images), per_page), start=1):
+            batch = images[page_index:page_index + per_page]
+            input_paths = []
+
+            for image_index, image_info in enumerate(batch, start=1):
+                input_path = os.path.join(tmp_dir, f"page{page_number:03d}-img{image_index:02d}.jpg")
+                image_info["image"].save(input_path, format="JPEG", quality=95)
+                input_paths.append(input_path)
+
+            montage_path = os.path.join(tmp_dir, f"page{page_number:03d}-montage.jpg")
+            try:
+                completed = subprocess.run(
+                    [
+                        "montage",
+                        *input_paths,
+                        "-font",
+                        "DejaVu-Sans",
+                        "-tile",
+                        f"{columns}x{rows}",
+                        "-geometry",
+                        f"{thumb_width}x{thumb_height}+5+5",
+                        "-background",
+                        "white",
+                        "-gravity",
+                        "center",
+                        "-quality",
+                        "95",
+                        montage_path,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+            except FileNotFoundError as exc:
+                raise RuntimeError("'montage' was not found. Install ImageMagick in the Linux environment.") from exc
+
+            if completed.returncode != 0 or not os.path.exists(montage_path):
+                stderr = completed.stderr.strip() or "Unknown montage error"
+                raise RuntimeError(f"Failed to build image layout with montage. stderr: {stderr}")
+
+            with Image.open(montage_path) as montage_image:
+                page = Image.new("RGB", (PAGE_WIDTH_PX, PAGE_HEIGHT_PX), "white")
+                offset_x = max((PAGE_WIDTH_PX - montage_image.width) // 2, 0)
+                offset_y = max((PAGE_HEIGHT_PX - montage_image.height) // 2, 0)
+                page.paste(montage_image.convert("RGB"), (offset_x, offset_y))
+                page_images.append(page)
+
+    return page_images
+
+
+def build_pdf(page_images):
+    rgb_pages = [page.convert("RGB") for page in page_images]
     output = io.BytesIO()
-    pdf = canvas.Canvas(output, pagesize=A4)
-
-    for page_index in range(0, len(images), per_page):
-        page_images = images[page_index:page_index + per_page]
-
-        for slot_index in range(per_page):
-            col = slot_index % columns
-            row = slot_index // columns
-            x = margin + col * (slot_width + gap)
-            y = page_height - margin - ((row + 1) * slot_height) - (row * gap)
-
-            pdf.setFillColorRGB(0.96, 0.97, 0.99)
-            pdf.roundRect(x, y, slot_width, slot_height, 16, fill=1, stroke=0)
-
-            if slot_index >= len(page_images):
-                continue
-
-            image = page_images[slot_index]["image"]
-            draw_width, draw_height = fit_inside(
-                image.size[0],
-                image.size[1],
-                slot_width - 20,
-                slot_height - 20,
-            )
-            draw_x = x + (slot_width - draw_width) / 2
-            draw_y = y + (slot_height - draw_height) / 2
-
-            image_stream = io.BytesIO()
-            image.save(image_stream, format="JPEG", quality=90)
-            image_stream.seek(0)
-
-            pdf.drawImage(
-                ImageReader(image_stream),
-                draw_x,
-                draw_y,
-                width=draw_width,
-                height=draw_height,
-                preserveAspectRatio=True,
-                anchor="c",
-            )
-
-        pdf.showPage()
-
-    pdf.save()
+    first_page, remaining_pages = rgb_pages[0], rgb_pages[1:]
+    first_page.save(output, format="PDF", save_all=True, append_images=remaining_pages, resolution=150.0)
     output.seek(0)
     return output
 
 
-def build_word(images, per_page):
+def build_word(page_images):
     document = Document()
     section = document.sections[0]
-    section.orientation = WD_ORIENT.LANDSCAPE
-    section.page_width = Inches(11.69)
-    section.page_height = Inches(8.27)
-    section.top_margin = Inches(0.4)
-    section.bottom_margin = Inches(0.4)
-    section.left_margin = Inches(0.45)
-    section.right_margin = Inches(0.45)
+    section.page_width = Inches(8.27)
+    section.page_height = Inches(11.69)
+    section.top_margin = Inches(0.25)
+    section.bottom_margin = Inches(0.25)
+    section.left_margin = Inches(0.25)
+    section.right_margin = Inches(0.25)
 
     base_style = document.styles["Normal"]
     base_style.font.name = "Calibri"
     base_style.font.size = Pt(10)
 
-    rows, columns = get_grid_dimensions(per_page)
-    usable_width_inches = 11.69 - 0.45 - 0.45
-    usable_height_inches = 8.27 - 0.4 - 0.4
-    gap_inches = 0.18
-    cell_width = (usable_width_inches - (gap_inches * (columns - 1))) / columns
-    cell_height = (usable_height_inches - (gap_inches * (rows - 1))) / rows
-    picture_width = Inches(max(cell_width - 0.28, 0.8))
-    total_pages = math.ceil(len(images) / per_page)
+    picture_width = Inches(7.65)
 
-    for page_number, page_index in enumerate(range(0, len(images), per_page)):
-        page_images = images[page_index:page_index + per_page]
-        table = document.add_table(rows=rows, cols=columns)
-        table.autofit = False
+    for page_number, page_image in enumerate(page_images):
+        image_stream = io.BytesIO()
+        page_image.save(image_stream, format="JPEG", quality=95)
+        image_stream.seek(0)
 
-        for row in table.rows:
-            row.height = Inches(cell_height)
-            for cell in row.cells:
-                cell.width = Inches(cell_width)
-                cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+        paragraph = document.add_paragraph()
+        paragraph.add_run().add_picture(image_stream, width=picture_width)
 
-        for slot_index in range(per_page):
-            cell = table.cell(slot_index // columns, slot_index % columns)
-            paragraph = cell.paragraphs[0]
-            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-
-            if slot_index >= len(page_images):
-                continue
-
-            image_stream = io.BytesIO()
-            page_images[slot_index]["image"].save(image_stream, format="JPEG", quality=90)
-            image_stream.seek(0)
-            paragraph.add_run().add_picture(image_stream, width=picture_width)
-
-        if page_number < total_pages - 1:
+        if page_number < len(page_images) - 1:
             document.add_page_break()
 
     output = io.BytesIO()
@@ -258,12 +242,16 @@ def export_document():
         per_page = validate_per_page(request.form.get("images_per_page"))
         output_format = validate_output_format(request.form.get("output_format"))
         images = load_images(files)
+        page_images = build_montage_pages(images, per_page)
     except ValueError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("index"))
+    except RuntimeError as exc:
         flash(str(exc), "error")
         return redirect(url_for("index"))
 
     if output_format == "pdf":
-        output = build_pdf(images, per_page)
+        output = build_pdf(page_images)
         return send_file(
             output,
             as_attachment=True,
@@ -271,7 +259,7 @@ def export_document():
             mimetype="application/pdf",
         )
 
-    output = build_word(images, per_page)
+    output = build_word(page_images)
     return send_file(
         output,
         as_attachment=True,
