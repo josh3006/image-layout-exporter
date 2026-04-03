@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Image Layout Exporter</title>
+  <style>
+    :root {
+      --ink: #1f1a16;
+      --muted: #665b4f;
+      --border: rgba(95, 76, 59, 0.16);
+      --accent: #a84e2f;
+      --teal: #24595b;
+      --sand: #fff4eb;
+      --shadow: 0 22px 70px rgba(39, 28, 20, 0.12);
+      --radius-xl: 26px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(255, 213, 181, 0.7), transparent 24%),
+        radial-gradient(circle at top right, rgba(161, 217, 212, 0.6), transparent 24%),
+        linear-gradient(180deg, #faf6f1 0%, #f2ebe2 100%);
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 24px auto 36px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 22px;
+      margin-bottom: 22px;
+    }
+
+    .hero-card, .status-card, .workspace {
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(255,255,255,0.5);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .hero-card {
+      padding: 34px;
+      color: #fff8f3;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.10), rgba(255,255,255,0)),
+        linear-gradient(135deg, #173338 0%, #1a4e50 40%, #d78756 100%);
+      position: relative;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.14);
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,0.18);
+      font-size: 1.2rem;
+    }
+
+    .logout {
+      text-decoration: none;
+      color: #fff7f2;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.10);
+      font-weight: 700;
+    }
+
+    .hero-card h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2.3rem, 4vw, 4rem);
+      line-height: 0.96;
+      letter-spacing: -0.05em;
+      max-width: 10ch;
+    }
+
+    .hero-card p, .status-card p, .pane p {
+      margin: 0;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .hero-card p {
+      max-width: 560px;
+      color: rgba(255, 246, 238, 0.82);
+      font-size: 1rem;
+    }
+
+    .status-card {
+      padding: 28px;
+      background: rgba(255, 255, 255, 0.82);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .status-card h2, .pane h3 {
+      margin: 0 0 10px;
+      letter-spacing: -0.03em;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .stat {
+      padding: 16px;
+      border-radius: 18px;
+      background: white;
+      border: 1px solid var(--border);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.4rem;
+      margin-bottom: 4px;
+      color: var(--teal);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+      background: rgba(255,255,255,0.52);
+    }
+
+    .pane {
+      padding: 30px;
+    }
+
+    .pane + .pane {
+      border-left: 1px solid rgba(95, 76, 59, 0.12);
+    }
+
+    .pane p {
+      margin-bottom: 22px;
+    }
+
+    .dropzone {
+      position: relative;
+      border: 2px dashed rgba(36, 89, 91, 0.25);
+      border-radius: 24px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.82), rgba(255,255,255,0.64)),
+        linear-gradient(145deg, rgba(255, 242, 229, 0.7), rgba(226, 242, 240, 0.35));
+      padding: 28px;
+      min-height: 260px;
+    }
+
+    .dropzone label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: var(--teal);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    input[type="file"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    .selected-box, .option-card, .choice {
+      border-radius: 18px;
+      background: rgba(255,255,255,0.78);
+      border: 1px solid var(--border);
+    }
+
+    .selected-box {
+      margin-top: 22px;
+      padding: 16px 18px;
+    }
+
+    .selected-box strong {
+      display: block;
+      margin-bottom: 6px;
+      color: #23484b;
+    }
+
+    .options {
+      display: grid;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .option-card {
+      padding: 18px;
+    }
+
+    .option-card legend {
+      padding: 0;
+      margin-bottom: 12px;
+      font-weight: 800;
+      color: #33281f;
+    }
+
+    .inline-options {
+      display: grid;
+      gap: 10px;
+    }
+
+    .choice {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      background: var(--sand);
+      border-color: rgba(168, 78, 47, 0.12);
+    }
+
+    .choice input {
+      accent-color: var(--accent);
+      transform: scale(1.18);
+    }
+
+    .choice span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.94rem;
+      line-height: 1.5;
+    }
+
+    .custom-count {
+      margin-top: 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .custom-count label {
+      font-weight: 700;
+      color: #33281f;
+    }
+
+    .custom-count input[type="number"] {
+      width: 100%;
+      max-width: 220px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #fffdfb;
+      font: inherit;
+    }
+
+    .preset-button {
+      border: 0;
+      border-radius: 12px;
+      padding: 6px 10px;
+      background: var(--accent);
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .submit {
+      border: 0;
+      border-radius: 18px;
+      padding: 15px 20px;
+      background: linear-gradient(135deg, var(--accent) 0%, #c96b47 100%);
+      color: white;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 16px 30px rgba(168, 78, 47, 0.22);
+    }
+
+    .note {
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.94rem;
+      max-width: 280px;
+    }
+
+    .alert {
+      margin-bottom: 18px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #fff1ee;
+      border: 1px solid #f1c6bb;
+      color: #8d3820;
+      font-weight: 700;
+    }
+
+    @media (max-width: 980px) {
+      .hero, .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .pane + .pane {
+        border-left: 0;
+        border-top: 1px solid rgba(95, 76, 59, 0.12);
+      }
+    }
+
+    @media (max-width: 620px) {
+      .page {
+        width: min(100% - 20px, 100%);
+        margin: 10px auto 24px;
+      }
+
+      .hero-card, .status-card, .pane {
+        padding: 22px;
+      }
+
+      .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+        margin-bottom: 28px;
+      }
+
+      .stat-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <div class="hero-card">
+        <div class="topbar">
+          <div class="brand">
+            <div class="brand-mark">[]</div>
+            <div>Image Layout Exporter</div>
+          </div>
+          <a class="logout" href="{{ url_for('logout') }}">Logout</a>
+        </div>
+        <h1>Choose how many images go on each page.</h1>
+        <p>Upload up to 40 images, keep the order you selected, and export a clean multi-image document for printing, sharing, or customer delivery.</p>
+      </div>
+
+      <aside class="status-card">
+        <div>
+          <h2>Designed for Linux backend workflows</h2>
+          <p>The server handles layout and export directly in Python, so you do not need LibreOffice or desktop GUI tools inside the container.</p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><strong>1 to 12</strong><span>Images per page</span></div>
+          <div class="stat"><strong>PDF / DOCX</strong><span>Output formats</span></div>
+          <div class="stat"><strong>JPG, PNG</strong><span>Plus WebP, TIFF, BMP, GIF</span></div>
+          <div class="stat"><strong>40 files</strong><span>Upload limit per batch</span></div>
+        </div>
+      </aside>
+    </section>
+
+    <form action="{{ url_for('export_document') }}" method="post" enctype="multipart/form-data">
+    <section class="workspace">
+      <div class="pane">
+        <h3>Upload images</h3>
+        <p>Select your images in the order you want them placed. The app keeps the selection order and fills each page in a 2 x 2 layout.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="dropzone">
+          <label for="images">Choose image files</label>
+          <input id="images" name="images" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.bmp,.gif,.tif,.tiff" multiple required>
+          <p>Upload JPG or any supported image file. For 20 images, the app will create 5 pages with 4 images per page, 7 pages with 3 images per page, or any custom layout you choose from 1 to 12.</p>
+          <div class="selected-box">
+            <strong id="file-count">No files selected yet</strong>
+            <span id="file-names">Choose multiple files to begin.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane">
+        <h3>Export settings</h3>
+        <p>Choose the page density and output type. PDF is best for fixed printing. Word is useful if someone needs to open and edit the document later.</p>
+
+        <div class="options">
+          <fieldset class="option-card">
+            <legend>Images per page</legend>
+            <div class="inline-options">
+              <label class="choice">
+                <button class="preset-button" type="button" data-value="4">Use 4</button>
+                <div><strong>4 images per page</strong><span>Best fit for compact printouts and even 2 x 2 pages.</span></div>
+              </label>
+              <label class="choice">
+                <button class="preset-button" type="button" data-value="3">Use 3</button>
+                <div><strong>3 images per page</strong><span>Popular option when you want slightly larger images.</span></div>
+              </label>
+            </div>
+            <div class="custom-count">
+              <label for="images_per_page_custom">Custom preference</label>
+              <input id="images_per_page_custom" name="images_per_page" type="number" min="1" max="12" value="4">
+            </div>
+          </fieldset>
+
+          <fieldset class="option-card">
+            <legend>Output format</legend>
+            <div class="inline-options">
+              <label class="choice">
+                <input type="radio" name="output_format" value="pdf" checked>
+                <div><strong>PDF</strong><span>Fixed layout, ready to print or send.</span></div>
+              </label>
+              <label class="choice">
+                <input type="radio" name="output_format" value="word">
+                <div><strong>Word (.docx)</strong><span>Editable file for teams that work in Microsoft Word.</span></div>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="actions">
+          <button class="submit" type="submit">Generate Document</button>
+          <div class="note">Large batches may take a few seconds because the server normalizes and places every image.</div>
+        </div>
+      </div>
+    </section>
+    </form>
+  </div>
+
+  <script>
+    const input = document.getElementById('images');
+    const fileCount = document.getElementById('file-count');
+    const fileNames = document.getElementById('file-names');
+    const perPageInput = document.getElementById('images_per_page_custom');
+    const presetButtons = document.querySelectorAll('.preset-button');
+
+    input.addEventListener('change', () => {
+      const files = Array.from(input.files || []);
+      if (!files.length) {
+        fileCount.textContent = 'No files selected yet';
+        fileNames.textContent = 'Choose multiple files to begin.';
+        return;
+      }
+
+      fileCount.textContent = `${files.length} file${files.length === 1 ? '' : 's'} selected`;
+      const preview = files.slice(0, 6).map((file) => file.name).join(', ');
+      fileNames.textContent = files.length > 6 ? `${preview}, ...` : preview;
+    });
+
+    presetButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        perPageInput.value = button.dataset.value;
+        perPageInput.focus();
+      });
+    });
+  </script>
+</body>
+</html>

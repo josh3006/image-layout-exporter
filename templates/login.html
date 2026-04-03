@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login - Image Layout Exporter</title>
+  <style>
+    :root {
+      --bg: #f4efe8;
+      --panel: rgba(255, 255, 255, 0.78);
+      --ink: #1d1a16;
+      --muted: #62584b;
+      --accent: #a84e2f;
+      --accent-strong: #8c3d21;
+      --accent-soft: #f6d7c4;
+      --shadow: 0 24px 80px rgba(43, 28, 18, 0.18);
+      --radius-xl: 30px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(255, 220, 188, 0.9), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(171, 216, 211, 0.85), transparent 28%),
+        linear-gradient(135deg, #fbf5ef 0%, #efe4d8 48%, #efe7e0 100%);
+      display: grid;
+      place-items: center;
+      padding: 28px;
+    }
+
+    .shell {
+      width: min(1100px, 100%);
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      overflow: hidden;
+      border-radius: var(--radius-xl);
+      background: rgba(255, 255, 255, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+    }
+
+    .art {
+      position: relative;
+      min-height: 680px;
+      padding: 44px;
+      background:
+        linear-gradient(160deg, rgba(255,255,255,0.58), rgba(255,255,255,0.08)),
+        linear-gradient(140deg, #163237 0%, #1d4d50 38%, #d68452 100%);
+      isolation: isolate;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #fff4ea;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+    }
+
+    .hero-copy {
+      position: relative;
+      z-index: 2;
+      max-width: 470px;
+      margin-top: 88px;
+      color: #fff9f1;
+    }
+
+    .hero-copy h1 {
+      margin: 0 0 18px;
+      font-size: clamp(2.6rem, 4vw, 4.2rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+    }
+
+    .hero-copy p {
+      margin: 0;
+      line-height: 1.7;
+      color: rgba(255, 244, 234, 0.82);
+      font-size: 1rem;
+    }
+
+    .gallery {
+      position: absolute;
+      right: 34px;
+      bottom: 40px;
+      width: min(480px, calc(100% - 68px));
+      height: 360px;
+      z-index: 1;
+    }
+
+    .frame {
+      position: absolute;
+      border-radius: 26px;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 14px 40px rgba(14, 21, 25, 0.22);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .frame::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.4), transparent 24%),
+        radial-gradient(circle at 20% 25%, rgba(255, 210, 175, 0.95), transparent 22%),
+        linear-gradient(180deg, #7fc9cc 0%, #44767d 46%, #24454a 100%);
+    }
+
+    .frame-a { top: 8px; left: 0; width: 220px; height: 260px; transform: rotate(-7deg); }
+    .frame-b { top: 38px; right: 4px; width: 210px; height: 228px; transform: rotate(8deg); }
+    .frame-c { left: 126px; bottom: 0; width: 245px; height: 180px; transform: rotate(-2deg); }
+
+    .frame::after {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.26);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0)),
+        radial-gradient(circle at 70% 30%, rgba(255, 247, 210, 0.9), transparent 24%),
+        linear-gradient(180deg, rgba(255,255,255,0.04), rgba(0,0,0,0.18));
+    }
+
+    .panel {
+      padding: 42px;
+      background: var(--panel);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      width: min(420px, 100%);
+    }
+
+    .eyebrow {
+      display: inline-block;
+      margin-bottom: 16px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 2.2rem;
+      letter-spacing: -0.04em;
+    }
+
+    .subcopy {
+      margin: 0 0 26px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .field { margin-bottom: 16px; }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+      color: #3f352b;
+    }
+
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      border: 1px solid rgba(120, 94, 62, 0.18);
+      background: rgba(255,255,255,0.8);
+      border-radius: 16px;
+      padding: 15px 16px;
+      font-size: 1rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    input[type="text"]:focus, input[type="password"]:focus {
+      outline: none;
+      border-color: rgba(168, 78, 47, 0.65);
+      box-shadow: 0 0 0 4px rgba(168, 78, 47, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .submit {
+      width: 100%;
+      border: 0;
+      border-radius: 18px;
+      padding: 15px 18px;
+      background: linear-gradient(135deg, var(--accent) 0%, #c86a46 100%);
+      color: white;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 16px 32px rgba(168, 78, 47, 0.24);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    .submit:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 20px 34px rgba(168, 78, 47, 0.3);
+      filter: saturate(1.04);
+    }
+
+    .alert {
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #fff1ee;
+      border: 1px solid #f2c3b7;
+      color: #8a351f;
+      font-weight: 600;
+    }
+
+    .hint {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .hint strong { color: #3f352b; }
+
+    @media (max-width: 940px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+
+      .art {
+        min-height: 380px;
+      }
+
+      .hero-copy {
+        margin-top: 34px;
+        max-width: 100%;
+      }
+
+      .gallery {
+        position: relative;
+        inset: auto;
+        width: 100%;
+        height: 250px;
+        margin-top: 32px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      body { padding: 16px; }
+      .art, .panel { padding: 24px; }
+      .frame-a { width: 160px; height: 190px; }
+      .frame-b { width: 150px; height: 165px; }
+      .frame-c { width: 180px; height: 132px; left: 72px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="art">
+      <span class="badge">Image Layout Studio</span>
+      <div class="hero-copy">
+        <h1>Turn image batches into clean printable pages.</h1>
+        <p>Upload JPG, PNG, WebP, TIFF, and other supported image files, then export tidy 3-up or 4-up layouts as PDF or Word documents.</p>
+      </div>
+      <div class="gallery" aria-hidden="true">
+        <div class="frame frame-a"></div>
+        <div class="frame frame-b"></div>
+        <div class="frame frame-c"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="card">
+        <span class="eyebrow">Secure Access</span>
+        <h2>Login</h2>
+        <p class="subcopy">Use the same credentials pattern as your earlier tools. The session stays simple and local to the Flask app.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="post">
+          <div class="field">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" required autofocus>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required>
+          </div>
+          <button class="submit" type="submit">Open Workspace</button>
+        </form>
+
+        <p class="hint">Default credentials: <strong>admin / password123</strong></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

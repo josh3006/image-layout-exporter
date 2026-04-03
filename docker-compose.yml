@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  image-layout-exporter:
+    build: .
+    container_name: image_layout_exporter_app
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      - APP_USERNAME=${APP_USERNAME:-admin}
+      - APP_PASSWORD=${APP_PASSWORD:-password123}
+      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY:-dev-secret-key-change-me}
+      - PORT=8082
+    networks:
+      - web_network
+
+networks:
+  web_network:
+    driver: bridge
